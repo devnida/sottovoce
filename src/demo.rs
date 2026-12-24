@@ -6998,7 +6998,7 @@ mod tests {
             .filter_map(|(_, node)| node.label().or_else(|| node.value()))
             .collect();
         assert!(
-            !labels.contains(&"Locked chats are read-only in ZapFast"),
+            !labels.contains(&"Locked chats are read-only in Sottovoce"),
             "{labels:?}"
         );
         assert!(!labels.contains(&"admins"));
@@ -25640,13 +25640,18 @@ mod tests {
                     let bubble = rect("rect").expect("the message is drawn");
                     assert!(bubble.contains_rect(quote));
                     if matches!(kind, "text" | "gif") {
-                        assert!(backdrop(bubble), "{theme}: {id} keeps its bubble");
+                        // The minimal dark look draws no bubble at all.
+                        assert_eq!(backdrop(bubble), theme != "chat", "{theme}: {id}'s bubble");
                         continue;
                     }
                     assert!(!backdrop(bubble), "{theme}: {id} has no bubble around it");
                     let card = rect("reply-card").expect("the quote has a card");
                     assert!(card.contains_rect(quote));
-                    assert!(backdrop(card), "{theme}: {id}'s quote sits on a card");
+                    assert_eq!(
+                        backdrop(card),
+                        theme != "chat",
+                        "{theme}: {id}'s quote card"
+                    );
                     // The card sits at the top, above the media, on the
                     // message's own side, within the bubble's margin (13
                     // points in the Messages style).
@@ -25753,7 +25758,7 @@ mod tests {
         ];
         fn bars(shape: &egui::Shape, out: &mut Vec<egui::Color32>) {
             match shape {
-                egui::Shape::Rect(rect) if (rect.rect.width() - 4.0).abs() < 0.01 => {
+                egui::Shape::Rect(rect) if (rect.rect.width() - 2.0).abs() < 0.01 => {
                     out.push(rect.fill)
                 }
                 egui::Shape::Vec(shapes) => shapes.iter().for_each(|shape| bars(shape, out)),
@@ -25936,17 +25941,7 @@ mod tests {
         let text = ctx.read_response(input).unwrap();
         assert!(field.rect.contains_rect(text.rect));
         assert!(field.rect.width() > text.rect.width());
-        assert_eq!(
-            ring(&ctx),
-            Some(field.rect),
-            "input focus outlines the composer's rounded field"
-        );
-        assert_eq!(
-            ctx.data(
-                |data| data.get_temp::<egui::LayerId>(crate::ui::focus_ring_id().with("layer"))
-            ),
-            Some(text.layer_id)
-        );
+        assert_eq!(ring(&ctx), None, "a field is ringed only by the keyboard");
         frame_sized(&mut app, &ctx, 780.0, tab());
         frame_sized(&mut app, &ctx, 780.0, Vec::new());
         let focused = ctx.memory(|memory| memory.focused()).unwrap();
@@ -28229,6 +28224,7 @@ mod wallpaper_tests {
     #[test]
     fn the_theme_wallpaper_follows_the_palette() {
         let mut app = app();
+        app.settings.show_wallpaper = true;
         apply_flags(&mut app, Some("theme=Nord.json"));
         let ctx = egui::Context::default();
         app.attach(&ctx);
@@ -28308,6 +28304,7 @@ mod wallpaper_tests {
         assert!(!app.palette.dark);
         assert_eq!(textured(&light, image).len(), 1, "light mode keeps it");
 
+        app.settings.show_wallpaper = true;
         app.actions.push(crate::model::Action::RemoveWallpaperImage);
         let chat = shapes(&mut app, &ctx);
         assert!(app.account().settings.wallpaper_image.is_none());
@@ -31052,10 +31049,10 @@ mod rail_tests {
         assert!(!app.show_archived && Destination::Chats.lit(&app));
     }
 
-    /// The rail is one shade darker than the list in every palette, light,
-    /// dark and the Messages theme's.
+    /// The rail is one shade darker than the list in light palettes, and one
+    /// plane with it in the minimal dark ones.
     #[test]
-    fn the_rail_is_a_shade_darker_than_the_list() {
+    fn the_rail_is_never_lighter_than_the_list() {
         let luma = |color: egui::Color32| {
             u32::from(color.r()) + u32::from(color.g()) + u32::from(color.b())
         };
@@ -31063,7 +31060,11 @@ mod rail_tests {
             crate::theme::Palette::light(),
             crate::theme::Palette::dark(),
         ] {
-            assert!(luma(palette.rail()) < luma(palette.sidebar()));
+            if palette.dark {
+                assert_eq!(palette.rail(), palette.sidebar());
+            } else {
+                assert!(luma(palette.rail()) < luma(palette.sidebar()));
+            }
             assert!(palette.rail().a() >= palette.sidebar().a());
         }
     }

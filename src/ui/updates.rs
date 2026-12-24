@@ -258,32 +258,6 @@ fn row(app: &mut App, ui: &mut egui::Ui, group: &Group, actions: &mut Vec<Action
     } else if response.hovered() {
         widgets::row_highlight(ui, &palette, rect, palette.surface_hover);
     }
-    let avatar_rect = Rect::from_center_size(
-        pos2(rect.left() + layout::AVATAR_CENTER, rect.center().y),
-        Vec2::splat(layout::AVATAR),
-    );
-    let picture = app.avatar(&group.sender);
-    widgets::paint_avatar(
-        ui,
-        &palette,
-        avatar_rect,
-        &group.name,
-        &group.sender,
-        picture.as_deref(),
-    );
-    // The ring stands clear of the picture, inside the row's highlight.
-    ui.painter().circle_stroke(
-        avatar_rect.center(),
-        layout::AVATAR / 2.0 + RING_GAP + RING_WIDTH / 2.0,
-        (
-            RING_WIDTH,
-            if unseen {
-                palette.accent
-            } else {
-                palette.outline
-            },
-        ),
-    );
     let left = rect.left() + layout::TEXT_LEFT;
     let right = rect.right() - layout::RIGHT_INSET;
     let (stamp_color, line_color) = if unseen {
@@ -321,10 +295,6 @@ fn row(app: &mut App, ui: &mut egui::Ui, group: &Group, actions: &mut Vec<Action
     )
     .paint(ui, pos2(left, rect.top() + layout::LINE_TOP), line_color);
 }
-
-/// The ring around a poster's picture: its width, and its gap to the picture.
-const RING_WIDTH: f32 = 2.0;
-const RING_GAP: f32 = 2.0;
 
 /// The pane beside the list: the viewer, the composer, or what Updates is.
 pub fn show(app: &mut App, ui: &mut egui::Ui) {

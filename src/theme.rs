@@ -78,32 +78,34 @@ pub enum BubbleStyle {
 }
 
 impl Palette {
+    /// One near-black plane, neutral greys, and a single quiet green that
+    /// only marks what matters: unread, read, links, the primary action.
     pub fn dark() -> Self {
         Self {
             dark: true,
-            window: Color32::from_rgb(0x0b, 0x14, 0x1a),
-            panel: Color32::from_rgb(0x11, 0x1b, 0x21),
-            surface: Color32::from_rgb(0x20, 0x2c, 0x33),
-            surface_hover: Color32::from_rgb(0x2a, 0x39, 0x42),
-            surface_active: Color32::from_rgb(0x35, 0x44, 0x4d),
-            outline: Color32::from_rgb(0x22, 0x2d, 0x34),
-            text: Color32::from_rgb(0xe9, 0xed, 0xef),
+            window: Color32::from_rgb(0x11, 0x11, 0x11),
+            panel: Color32::from_rgb(0x11, 0x11, 0x11),
+            surface: Color32::from_rgb(0x1b, 0x1b, 0x1b),
+            surface_hover: Color32::from_rgb(0x1e, 0x1e, 0x1e),
+            surface_active: Color32::from_rgb(0x27, 0x27, 0x27),
+            outline: Color32::from_rgb(0x23, 0x23, 0x23),
+            text: Color32::from_rgb(0xe8, 0xe8, 0xe8),
             // Secondary and dim text reach WCAG AA (4.5:1) on the window,
             // panel, surface, and menu colours.
-            secondary: Color32::from_rgb(0x97, 0xa5, 0xae),
-            dim: Color32::from_rgb(0x8a, 0x98, 0x9f),
-            accent: Color32::from_rgb(0x00, 0xa8, 0x84),
-            accent_hover: Color32::from_rgb(0x06, 0xcf, 0x9c),
-            on_accent: Color32::from_rgb(0x0b, 0x14, 0x1a),
-            danger: Color32::from_rgb(0xf1, 0x5c, 0x6d),
-            warning: Color32::from_rgb(0xff, 0xd2, 0x79),
-            overlay: Color32::from_rgb(0x23, 0x31, 0x38),
+            secondary: Color32::from_rgb(0xa3, 0xa3, 0xa3),
+            dim: Color32::from_rgb(0x93, 0x93, 0x93),
+            accent: Color32::from_rgb(0x4c, 0xb3, 0x86),
+            accent_hover: Color32::from_rgb(0x66, 0xc7, 0x9c),
+            on_accent: Color32::from_rgb(0x11, 0x11, 0x11),
+            danger: Color32::from_rgb(0xe5, 0x73, 0x7a),
+            warning: Color32::from_rgb(0xd9, 0xb3, 0x6c),
+            overlay: Color32::from_rgb(0x1b, 0x1b, 0x1b),
             shadow: Color32::from_black_alpha(140),
-            chat: Color32::from_rgb(0x0b, 0x14, 0x1a),
-            bubble_in: Color32::from_rgb(0x20, 0x2c, 0x33),
-            bubble_out: Color32::from_rgb(0x00, 0x5c, 0x4b),
-            link: Color32::from_rgb(0x53, 0xbd, 0xeb),
-            read: Color32::from_rgb(0x53, 0xbd, 0xeb),
+            chat: Color32::from_rgb(0x11, 0x11, 0x11),
+            bubble_in: Color32::from_rgb(0x1b, 0x1b, 0x1b),
+            bubble_out: Color32::from_rgb(0x27, 0x27, 0x27),
+            link: Color32::from_rgb(0x4c, 0xb3, 0x86),
+            read: Color32::from_rgb(0x4c, 0xb3, 0x86),
             bubbles: BubbleStyle::WhatsApp,
         }
     }
@@ -371,12 +373,8 @@ impl Palette {
     /// alone barely darkens a dark chat; [`Palette::raised_edge`] lights
     /// the top as well.
     pub fn bubble_shadow(&self) -> egui::epaint::Shadow {
-        egui::epaint::Shadow {
-            offset: [0, 2],
-            blur: 6,
-            spread: 0,
-            color: denser(self.lift_shadow(), SHADOW_DENSITY),
-        }
+        // The minimal look is flat: nothing on the chat casts a shadow.
+        egui::epaint::Shadow::NONE
     }
 
     /// The shadow under a surface that floats over the window for a moment:
@@ -405,8 +403,7 @@ impl Palette {
     /// dark palette's own shadow is meant for popups and menus, and under
     /// every bubble it weighed on an otherwise flat theme.
     pub fn lift_shadow(&self) -> Color32 {
-        let [r, g, b, a] = self.shadow.to_srgba_unmultiplied();
-        Color32::from_rgba_unmultiplied(r, g, b, a.min(LIGHT_SHADOW_ALPHA))
+        Color32::TRANSPARENT
     }
 
     /// The faint light along the top edge of a raised surface of colour
@@ -415,17 +412,14 @@ impl Palette {
     /// a light one, where the text is dark, it moves toward white instead,
     /// which shows on tinted surfaces and vanishes on white ones.
     pub fn raised_edge(&self, fill: Color32) -> Color32 {
-        if self.dark {
-            fill.lerp_to_gamma(self.text, DARK_EDGE_TINT)
-        } else {
-            fill.lerp_to_gamma(Color32::WHITE, LIGHT_EDGE_TINT)
-        }
+        // Flat: the edge is the fill's own colour.
+        fill
     }
 
     /// Group-sender color derived from the avatar hue.
     pub fn sender(&self, hue: f32) -> Color32 {
         if self.dark {
-            hsl(hue, 0.6, 0.68)
+            hsl(hue, 0.28, 0.70)
         } else {
             hsl(hue, 0.65, 0.38)
         }
@@ -434,7 +428,7 @@ impl Palette {
     /// Avatar background derived from the chat hue.
     pub fn avatar(&self, hue: f32) -> Color32 {
         let (saturation, lightness) = if self.dark {
-            (0.38, 0.42)
+            (0.10, 0.27)
         } else {
             (0.45, 0.62)
         };
@@ -559,24 +553,11 @@ const SIDEBAR_TINT: f32 = 0.35;
 /// palette.
 const RAIL_SHADE: f32 = 0.05;
 /// The same in a dark palette, whose panel is already near black.
-const DARK_RAIL_SHADE: f32 = 0.22;
-/// How much denser than the palette's shadow colour a bubble's shadow is.
-const SHADOW_DENSITY: f32 = 1.04;
-/// How far a dark theme's raised edge moves from the surface toward the text.
-const DARK_EDGE_TINT: f32 = 0.128;
+const DARK_RAIL_SHADE: f32 = 0.0;
 /// The light palette's shadow opacity, the most a raised surface casts.
 const LIGHT_SHADOW_ALPHA: u8 = 50;
-/// How far a light theme's raised edge moves from the surface toward white.
-const LIGHT_EDGE_TINT: f32 = 0.48;
 /// How thick the raised edge is, in points.
-pub const RAISED_EDGE: f32 = 1.0;
-
-/// `color` with its opacity scaled by `factor`, up to opaque.
-fn denser(color: Color32, factor: f32) -> Color32 {
-    let [r, g, b, a] = color.to_srgba_unmultiplied();
-    let alpha = (f32::from(a) * factor).round().clamp(0.0, 255.0) as u8;
-    Color32::from_rgba_unmultiplied(r, g, b, alpha)
-}
+pub const RAISED_EDGE: f32 = 0.0;
 
 /// Converts HSL to color bytes for non-egui drawing.
 pub fn hsl_rgb(hue: f32, saturation: f32, lightness: f32) -> [u8; 3] {
@@ -867,107 +848,107 @@ pub fn apply_text_rendering_change(ctx: &egui::Context) -> bool {
 }
 
 fastframe_icons::icons! {
-    /// Every icon the interface draws. Icons Spotifast ships too come from
-    /// fastframe-icons (`lucide`); the rest are ZapFast's own files.
+    /// Every icon the interface draws, in the iOS style: Framework7 Icons
+    /// (MIT), written to `assets/icons/` by `icons-ios.py`.
     pub enum Icon {
         prefix: "zapfast-icon-",
         directory: "../assets/icons/",
         Archive => "archive",
         ArrowDown => "arrow-down",
-        ArrowLeft => lucide "arrow-left",
+        ArrowLeft => "arrow-left",
         Ban => "ban",
         Bell => "bell",
         BellOff => "bell-off",
         Calendar => "calendar",
         Camera => "camera",
-        Check => lucide "check",
+        Check => "check",
         CheckCheck => "check-check",
-        ChevronDown => lucide "chevron-down",
-        ChevronLeft => lucide "chevron-left",
-        ChevronRight => lucide "chevron-right",
-        ChevronUp => lucide "chevron-up",
+        ChevronDown => "chevron-down",
+        ChevronLeft => "chevron-left",
+        ChevronRight => "chevron-right",
+        ChevronUp => "chevron-up",
         ListChecks => "list-checks",
-        CircleAlert => lucide "circle-alert",
-        CircleCheck => lucide "circle-check",
+        CircleAlert => "circle-alert",
+        CircleCheck => "circle-check",
         CircleDashed => "circle-dashed",
-        CircleX => lucide "circle-x",
-        Clock => lucide "clock",
+        CircleX => "circle-x",
+        Clock => "clock",
         Contact => "contact",
-        Copy => lucide "copy",
+        Copy => "copy",
         Download => "download",
         Timer => "timer",
-        Ellipsis => lucide "ellipsis",
+        Ellipsis => "ellipsis",
         Eraser => "eraser",
-        ExternalLink => lucide "external-link",
-        Eye => lucide "eye",
-        EyeOff => lucide "eye-off",
+        ExternalLink => "external-link",
+        Eye => "eye",
+        EyeOff => "eye-off",
         FileText => "file-text",
         Forward => "forward",
         Gif => "gif",
         Heart => "heart",
         Image => "image",
         Inbox => "inbox",
-        Info => lucide "info",
+        Info => "info",
         Keyboard => "keyboard",
         Link => "link",
-        Lock => lucide "lock",
+        Lock => "lock",
         LockOpen => "lock-open",
-        LogOut => lucide "log-out",
+        LogOut => "log-out",
         MapPin => "map-pin",
-        Maximize => lucide "maximize-2",
+        Maximize => "maximize-2",
         MessageCircle => "message-circle",
-        Mic => lucide "mic",
+        Mic => "mic",
         MicOff => "mic-off",
-        Minimize => lucide "minimize-2",
-        Minus => lucide "minus",
-        Monitor => lucide "monitor",
-        Moon => lucide "moon",
+        Minimize => "minimize-2",
+        Minus => "minus",
+        Monitor => "monitor",
+        Moon => "moon",
         Music => "music",
-        PanelLeft => lucide "panel-left",
+        PanelLeft => "panel-left",
         Paperclip => "paperclip",
-        Pause => lucide "pause",
-        Pencil => lucide "pencil",
+        Pause => "pause",
+        Pencil => "pencil",
         Phone => "phone",
         PhoneIncoming => "phone-incoming",
         PhoneMissed => "phone-missed",
         PhoneOff => "phone-off",
         PhoneOutgoing => "phone-outgoing",
         PhonePlus => "phone-plus",
-        Pin => lucide "pin",
-        PinOff => lucide "pin-off",
-        Play => lucide "play",
-        Plus => lucide "plus",
+        Pin => "pin",
+        PinOff => "pin-off",
+        Play => "play",
+        Plus => "plus",
         QrCode => "qr-code",
-        Refresh => lucide "refresh-cw",
+        Refresh => "refresh-cw",
         RotateLeft => "rotate-ccw",
         RotateRight => "rotate-cw",
         Reply => "reply",
-        Search => lucide "search",
+        Search => "search",
         Send => "send",
-        Settings => lucide "settings",
+        Settings => "settings",
         Shield => "shield",
         ShieldOff => "shield-off",
-        Smartphone => lucide "smartphone",
+        Smartphone => "smartphone",
         Smile => "smile",
-        SquarePen => lucide "square-pen",
+        SquarePen => "square-pen",
         Star => "star",
         StarFill => "star-fill",
         StarOff => "star-off",
         Sticker => "sticker",
-        Sun => lucide "sun",
+        Sun => "sun",
         Tag => "tag",
-        Trash => lucide "trash-2",
-        User => lucide "user",
+        Trash => "trash-2",
+        User => "user",
         UserMinus => "user-minus",
         UserPlus => "user-plus",
-        Users => lucide "users",
+        Users => "users",
         Video => "video",
         VideoOff => "video-off",
         ViewOnce => "view-once",
-        Volume2 => lucide "volume-2",
-        VolumeX => lucide "volume-x",
+        Volume2 => "volume-2",
+        VolumeX => "volume-x",
         WifiOff => "wifi-off",
-        X => lucide "x",
+        X => "x",
     }
 }
 
@@ -1051,7 +1032,7 @@ pub fn circle_button(
     }
 }
 
-/// Draws the app's mark as it ships: the lit disc and the ink bubble of
+/// Draws the app's mark as it ships: the dark tile and three lines of
 /// `packaging/icons/zapfast.svg`, rendered once per pixel size.
 pub fn mark(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
     let ctx = ui.ctx();
@@ -1077,19 +1058,19 @@ pub fn mark(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
 }
 
 /// Draws the logo's shape in two flat colours, for the empty conversation's
-/// faint watermark.
-pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32, disc: Color32, glyph: Color32) {
-    ui.painter().circle_filled(center, diameter / 2.0, disc);
-    // Match `packaging/icons/zapfast-small.svg`: the bubble sits a little
-    // right of and above the centre, where its tail balances it.
-    let icon_size = diameter * 0.674;
-    let icon_rect = egui::Rect::from_center_size(
-        center + Vec2::new(diameter * 0.009, -diameter * 0.009),
-        Vec2::splat(icon_size),
-    );
-    Icon::MessageCircle
-        .image(glyph, icon_size)
-        .paint_at(ui, icon_rect);
+/// faint watermark: the tile and lines of `packaging/icons/zapfast.svg`.
+pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32, tile: Color32, line: Color32) {
+    let unit = diameter / 128.0;
+    let rect = egui::Rect::from_center_size(center, Vec2::splat(118.0 * unit));
+    ui.painter().rect_filled(rect, 29.0 * unit, tile);
+    for (from, to, y) in [(32.0, 78.0, 42.0), (58.0, 96.0, 64.0), (32.0, 64.0, 86.0)] {
+        let half = 4.5;
+        let bar = egui::Rect::from_min_max(
+            center + Vec2::new(from - half - 64.0, y - half - 64.0) * unit,
+            center + Vec2::new(to + half - 64.0, y + half - 64.0) * unit,
+        );
+        ui.painter().rect_filled(bar, half * unit, line);
+    }
 }
 
 /// A pill-shaped text button: filled for the primary action, outlined
@@ -1546,53 +1527,13 @@ mod tests {
     }
 
     #[test]
-    fn raised_surfaces_get_a_lit_edge_and_a_denser_shadow() {
-        let preset = |name: &str| {
-            crate::theme::presets()
-                .find(|theme| theme.filename == name)
-                .unwrap()
-                .palette
-        };
-        // A mid-dark custom palette follows too.
-        let mut mid = Palette::dark();
-        mid.chat = Color32::from_rgb(0x3a, 0x3f, 0x4b);
-        mid.bubble_in = Color32::from_rgb(0x4c, 0x52, 0x60);
-        let palettes = [
-            Palette::dark(),
-            preset("Catppuccin.json"),
-            mid,
-            Palette::light(),
-            preset("Catppuccin Latte.json"),
-        ];
-        let luminance = |color: Color32| contrast(color, Color32::BLACK);
-        for palette in palettes {
+    fn the_minimal_look_is_flat() {
+        for palette in [Palette::dark(), Palette::light()] {
             for fill in [palette.bubble_in, palette.bubble_out, palette.panel] {
-                let edge = palette.raised_edge(fill);
-                // Lighter than the surface, or the same where it is white.
-                assert!(
-                    luminance(edge) > luminance(fill) || fill == Color32::WHITE,
-                    "{fill:?} -> {edge:?}"
-                );
-                if palette.dark {
-                    // Close to a bubble: a hint, not an outline.
-                    if fill != palette.panel {
-                        let lift = contrast(edge, palette.chat) / contrast(fill, palette.chat);
-                        assert!(lift > 1.05 && lift < 1.6, "{fill:?} -> {edge:?}: {lift}");
-                    }
-                } else {
-                    // Toward white, never toward the dark text.
-                    assert_eq!(edge, fill.lerp_to_gamma(Color32::WHITE, LIGHT_EDGE_TINT));
-                }
+                assert_eq!(palette.raised_edge(fill), fill);
             }
-            // The same lift in every theme, as heavy as the light theme's.
-            let shadow = palette.bubble_shadow();
-            assert_eq!((shadow.offset, shadow.blur), ([0, 2], 6));
-            assert_eq!(
-                shadow.color,
-                Palette::light().bubble_shadow().color,
-                "{:?}",
-                palette.shadow
-            );
+            assert_eq!(palette.bubble_shadow(), egui::epaint::Shadow::NONE);
+            assert_eq!(palette.lift_shadow(), Color32::TRANSPARENT);
         }
     }
 

@@ -220,7 +220,7 @@
 
             meta = {
               description = "Fast native WhatsApp client";
-              homepage = "https://zapfast.rocks";
+              homepage = "https://github.com/devnida/sottovoce";
               license = with pkgs.lib.licenses; [ mit gpl2Only ];
               mainProgram = "zapfast";
               # The flake publishes only aarch64-darwin. Older nixpkgs, for

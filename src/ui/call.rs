@@ -197,7 +197,7 @@ fn live(
                 let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), egui::Sense::hover());
                 paint_link_avatar(ui, palette, rect);
             } else {
-                widgets::avatar(ui, palette, peer, &call.chat, size, picture);
+                widgets::avatar(ui, palette, peer, &call.chat, size, None);
             }
             ui.add_space(18.0);
             theme::text(ui, peer, theme::bold(26.0), palette.text);
@@ -758,7 +758,7 @@ fn ringing(
     ui.vertical_centered(|ui| {
         ui.add_space(area.height() * 0.18);
         let size = (area.height() * 0.24).clamp(96.0, 160.0);
-        widgets::avatar(ui, palette, who.peer, &call.chat, size, who.picture);
+        widgets::avatar(ui, palette, who.peer, &call.chat, size, None);
         ui.add_space(18.0);
         theme::text(ui, who.peer, theme::bold(26.0), palette.text);
         ui.add_space(6.0);
@@ -834,14 +834,7 @@ fn faces(ui: &mut egui::Ui, palette: &Palette, people: &[&CallPerson]) {
         // A ring of the window's colour keeps overlapping faces apart.
         ui.painter()
             .circle_filled(at.center(), FACE / 2.0 + 2.0, palette.window);
-        widgets::paint_avatar(
-            ui,
-            palette,
-            at,
-            &person.name,
-            &person.id,
-            person.picture.as_deref(),
-        );
+        widgets::paint_face(ui, palette, at, &person.name, &person.id, None);
     }
     if extra > 0 {
         let at = Rect::from_min_size(
@@ -1199,14 +1192,7 @@ fn person_tile(
         egui::pos2(rect.center().x, top + size / 2.0),
         Vec2::splat(size),
     );
-    widgets::paint_avatar(
-        ui,
-        palette,
-        face,
-        &person.name,
-        &person.id,
-        person.picture.as_deref(),
-    );
+    widgets::paint_face(ui, palette, face, &person.name, &person.id, None);
     if !person.joined {
         // Asked, not in yet: the face waits behind a veil.
         ui.painter().circle_filled(

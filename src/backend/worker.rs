@@ -254,13 +254,13 @@ fn archive_failure(locale: crate::i18n::Locale, error: &anyhow::Error) -> String
                     locale,
                     "Archive has no parent directory",
                 ),
-                "The OS keyring could not open ZapFast's archive key" => crate::i18n::gettext(
+                "The OS keyring could not open Sottovoce's archive key" => crate::i18n::gettext(
                     locale,
-                    "The OS keyring could not open ZapFast's archive key",
+                    "The OS keyring could not open Sottovoce's archive key",
                 ),
-                "Unlock your OS keyring and restart ZapFast" => crate::i18n::gettext(
+                "Unlock your OS keyring and restart Sottovoce" => crate::i18n::gettext(
                     locale,
-                    "Unlock your OS keyring and restart ZapFast",
+                    "Unlock your OS keyring and restart Sottovoce",
                 ),
                 "The archive key in the OS keyring is invalid" => crate::i18n::gettext(
                     locale,
@@ -1094,9 +1094,9 @@ fn registered_number(typed: &str, jid: &Jid, pn_jid: Option<&Jid>) -> String {
 fn device_name() -> String {
     let host = crate::util::hostname();
     if host.is_empty() {
-        "ZapFast".to_owned()
+        "Sottovoce".to_owned()
     } else {
-        format!("ZapFast ({host})")
+        format!("Sottovoce ({host})")
     }
 }
 
@@ -1437,6 +1437,7 @@ pub async fn run(
         presence_refresh_pending: false,
         presence_generation: 0,
         channel_list_generation: 0,
+        waiting_channel_mutes: HashSet::new(),
         pending_older: HashMap::new(),
         older_warned: HashSet::new(),
         phone_silence_shown: false,
@@ -2103,6 +2104,9 @@ struct Worker {
     /// Bumped by each connection's followed-channel query, so the answer of
     /// an earlier one cannot rename or drop channels after a newer one.
     channel_list_generation: u64,
+    /// Followed channels the server lists as muted that have no row yet: each
+    /// starts out muted, so its first post does not notify.
+    waiting_channel_mutes: HashSet<ChatId>,
     /// Pending phone-history requests by chat.
     pending_older: HashMap<ChatId, OlderRequest>,
     /// Chats already told that the phone did not answer; cleared when the
@@ -4621,6 +4625,14 @@ impl Worker {
         }
     }
 
+    /// Mutes a channel whose row was just made, if the server listed it as
+    /// muted before there was one.
+    fn apply_waiting_channel_mute(&mut self, id: &str) {
+        if self.waiting_channel_mutes.remove(id) {
+            let _ = self.archive.set_muted(id, Some(0));
+        }
+    }
+
     fn ensure_chat(&mut self, id: &str, push_name: Option<&str>) {
         match self.archive.chat(id) {
             Ok(Some(chat)) => {
@@ -4635,6 +4647,8 @@ impl Worker {
                 let name = self.chat_name(id, push_name);
                 if self.archive.ensure_chat(id, &name).is_err() {
                     log::warn!("could not create a chat");
+                } else {
+                    self.apply_waiting_channel_mute(id);
                 }
                 if crate::model::is_bot(id) {
                     self.ask_bot_names_for(vec![id.to_owned()]);
@@ -5101,7 +5115,7 @@ impl Worker {
                 self.set_status(LinkStatus::Failed(
                     crate::i18n::gettext(
                         self.locale,
-                        "WhatsApp rejected this version of ZapFast. Update the app",
+                        "WhatsApp rejected this version of Sottovoce. Update the app",
                     )
                     .into_owned(),
                 ));
@@ -7479,6 +7493,7 @@ impl Worker {
                     log::warn!("could not store a chat");
                     continue;
                 }
+                self.apply_waiting_channel_mute(&id);
                 // History has no lock timestamp, so it must not supersede
                 // an app-state update already received from the phone.
                 if let Some(locked) = chat.locked {
@@ -8336,7 +8351,7 @@ impl Worker {
                 return;
             }
             let error =
-                crate::i18n::gettext(self.locale, "This conversation is read-only in ZapFast")
+                crate::i18n::gettext(self.locale, "This conversation is read-only in Sottovoce")
                     .into_owned();
             if matches!(&command, Command::CreatePoll { .. }) {
                 self.emit(Event::PollCreated {
@@ -9700,7 +9715,7 @@ impl Worker {
                         code,
                         result: Err(crate::i18n::gettext(
                             self.locale,
-                            "ZapFast is not connected to WhatsApp",
+                            "Sottovoce is not connected to WhatsApp",
                         )
                         .into_owned()),
                     });
@@ -9734,7 +9749,7 @@ impl Worker {
                         code,
                         result: Err(crate::i18n::gettext(
                             self.locale,
-                            "ZapFast is not connected to WhatsApp",
+                            "Sottovoce is not connected to WhatsApp",
                         )
                         .into_owned()),
                     });
@@ -10046,7 +10061,7 @@ impl Worker {
                         self.emit(Event::Error(
                             crate::i18n::gettext(
                                 self.locale,
-                                "The phone cleared this chat, but ZapFast could not clear it here",
+                                "The phone cleared this chat, but Sottovoce could not clear it here",
                             )
                             .into_owned(),
                         ));
@@ -10121,8 +10136,13 @@ impl Worker {
                 }
             }
             Command::ChannelMutes(mutes) => {
+                // The list is complete, so it replaces what an earlier one left.
+                self.waiting_channel_mutes.clear();
                 for (chat, muted) in mutes {
                     let Ok(Some(known)) = self.archive.chat(&chat) else {
+                        if muted {
+                            self.waiting_channel_mutes.insert(chat);
+                        }
                         continue;
                     };
                     // Mirror the phone's channel Mute without echoing it back.
@@ -11433,8 +11453,11 @@ impl Worker {
             self.emit_chat(&job.0);
             if !reported_read_only {
                 self.emit(Event::Error(
-                    crate::i18n::gettext(self.locale, "This conversation is read-only in ZapFast")
-                        .into_owned(),
+                    crate::i18n::gettext(
+                        self.locale,
+                        "This conversation is read-only in Sottovoce",
+                    )
+                    .into_owned(),
                 ));
                 reported_read_only = true;
             }
@@ -13169,7 +13192,7 @@ impl Worker {
                 }
             }
             Err(_) => {
-                self.emit(Event::Error(crate::i18n::gettext(self.locale, "WhatsApp accepted the deletion, but ZapFast could not remove its copy. Local cleanup is saved for restart or reconnect").into_owned()));
+                self.emit(Event::Error(crate::i18n::gettext(self.locale, "WhatsApp accepted the deletion, but Sottovoce could not remove its copy. Local cleanup is saved for restart or reconnect").into_owned()));
                 RemovalHere::Failed
             }
         }
@@ -20111,7 +20134,7 @@ mod tests {
         client
             .persistence_manager()
             .process_command(whatsapp_rust::store::commands::DeviceCommand::SetPushName(
-                "ZapFast".to_owned(),
+                "Sottovoce".to_owned(),
             ))
             .await;
         worker.client = Some(client);
@@ -20544,17 +20567,17 @@ mod tests {
         );
         assert_eq!(sticker_failure(locale, "access denied"), "access denied");
         let error = anyhow::Error::new(std::io::Error::other("locked"))
-            .context("Unlock your OS keyring and restart ZapFast")
-            .context("The OS keyring could not open ZapFast's archive key");
+            .context("Unlock your OS keyring and restart Sottovoce")
+            .context("The OS keyring could not open Sottovoce's archive key");
         assert_eq!(
             archive_failure(locale, &error),
             [
                 crate::i18n::gettext(
                     locale,
-                    "The OS keyring could not open ZapFast's archive key",
+                    "The OS keyring could not open Sottovoce's archive key",
                 )
                 .into_owned(),
-                crate::i18n::gettext(locale, "Unlock your OS keyring and restart ZapFast")
+                crate::i18n::gettext(locale, "Unlock your OS keyring and restart Sottovoce")
                     .into_owned(),
                 "locked".to_owned(),
             ]
@@ -20621,7 +20644,7 @@ mod tests {
             "DROP", "ALTER", "BEGIN",
         ];
         // Only logged by the worker, so never shown.
-        const ONLY_LOGGED: [&str; 1] = ["Only packs made in ZapFast can change"];
+        const ONLY_LOGGED: [&str; 1] = ["Only packs made in Sottovoce can change"];
         const SAID: &str = include_str!("worker.rs");
         for source in [
             include_str!("../archive/encryption.rs"),
@@ -23360,7 +23383,7 @@ mod receipt_tests {
         assert_eq!(id, "allowed");
         assert_eq!(job.0, PEER);
         let errors = std::iter::from_fn(|| events.try_recv().ok())
-            .filter(|event| matches!(event, Event::Error(reason) if reason == "This conversation is read-only in ZapFast"))
+            .filter(|event| matches!(event, Event::Error(reason) if reason == "This conversation is read-only in Sottovoce"))
             .count();
         assert_eq!(errors, 1, "skipped jobs report one error per advance");
         assert_eq!(
@@ -23613,6 +23636,7 @@ mod receipt_tests {
             presence_refresh_pending: false,
             presence_generation: 0,
             channel_list_generation: 0,
+            waiting_channel_mutes: HashSet::new(),
             pending_older: HashMap::new(),
             older_warned: HashSet::new(),
             phone_silence_shown: false,
@@ -26626,6 +26650,54 @@ mod receipt_tests {
         worker.apply_history(replay, true);
         let chat = worker.archive.chat(CHANNEL).unwrap().unwrap();
         assert_eq!(chat.name, "Fixture news");
+    }
+
+    #[tokio::test]
+    async fn a_channel_muted_before_its_first_post_starts_out_muted() {
+        let (mut worker, events, _inbox, _wa) = worker();
+        const MUTED: &str = "1@newsletter";
+        const UNMUTED: &str = "2@newsletter";
+        const UNMUTED_SINCE: &str = "3@newsletter";
+        for since in [true, false] {
+            worker
+                .handle_command(Command::ChannelMutes(vec![
+                    (MUTED.into(), true),
+                    (UNMUTED.into(), false),
+                    (UNMUTED_SINCE.into(), since),
+                ]))
+                .await;
+        }
+        assert!(worker.archive.chat(MUTED).unwrap().is_none());
+        while events.try_recv().is_ok() {}
+        let now = crate::util::now();
+        for (channel, muted) in [(MUTED, true), (UNMUTED, false), (UNMUTED_SINCE, false)] {
+            let mut post = incoming("post", now);
+            post.chat = channel.into();
+            worker.store_message(post, None, None);
+            // The interface decides on the notification from the chat it was
+            // last told of, so that must be muted before the post arrives.
+            let mut told = None;
+            let mut arrived = false;
+            while let Ok(event) = events.try_recv() {
+                match event {
+                    Event::ChatUpdated(chat) if chat.id == channel => told = Some(chat.muted(now)),
+                    Event::Incoming { .. } => {
+                        arrived = true;
+                        assert_eq!(told, Some(muted), "{channel}");
+                    }
+                    _ => {}
+                }
+            }
+            assert!(arrived, "{channel}");
+        }
+        // Unmuting it by hand is not undone by a later post.
+        worker
+            .handle_command(Command::SetMuted(MUTED.into(), None))
+            .await;
+        let mut post = incoming("later", now);
+        post.chat = MUTED.into();
+        worker.store_message(post, None, None);
+        assert!(!worker.archive.chat(MUTED).unwrap().unwrap().muted(now));
     }
 
     #[tokio::test]

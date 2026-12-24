@@ -1,56 +1,31 @@
 name: Bug report
-description: Something does not work, or the app crashed or vanished.
+description: Something looks wrong or does not work.
 labels: [bug]
 body:
   - type: markdown
     attributes:
       value: |
-        Please include the log from ZapFast's last run:
+        Never attach screenshots of real conversations. To show a visual
+        problem, use the demo: `cargo run --features demo -- --demo`.
 
-        - Linux: `~/.local/state/zapfast/zapfast.log`
-        - macOS: `~/Library/Application Support/me.paolino.zapfast/zapfast.log`
-        - Windows: `%LOCALAPPDATA%\paolino\zapfast\data\zapfast.log`
-
-        If the app crashed or vanished, include `panic.log` from the same folder.
-        The log leaves out message contents and phone numbers. Do not attach
-        screenshots of real conversations; crop and redact anything personal.
-  - type: input
-    id: version
-    attributes:
-      label: ZapFast version and how you installed it
-      placeholder: "0.16.2 from the AUR / the DMG / the Windows installer / the Flatpak bundle"
-    validations:
-      required: true
-  - type: dropdown
-    id: os
-    attributes:
-      label: Operating system
-      options:
-        - Linux
-        - macOS
-        - Windows
-    validations:
-      required: true
-  - type: input
-    id: os_details
-    attributes:
-      label: System details
-      description: Distribution and desktop on Linux, or the OS version.
-      placeholder: "Arch, Hyprland / macOS 15.6 / Windows 11 24H2"
-    validations:
-      required: true
+        If the app crashed, include `~/.local/state/zapfast/zapfast.log` (and
+        `panic.log` beside it). It leaves out message contents and phone numbers.
   - type: textarea
     id: what
     attributes:
-      label: What did you do, and what happened instead?
-      placeholder: "1. Opened a chat. 2. Clicked a photo. 3. Nothing opened."
+      label: What happened, and what did you expect?
     validations:
       required: true
-  - type: textarea
-    id: log
+  - type: input
+    id: system
     attributes:
-      label: zapfast.log
-      description: Reproduce the problem, quit the app, then paste the whole file here (and panic.log, if there is one). Paths are above.
-      render: text
+      label: System
+      placeholder: "Distribution, desktop, X11 or Wayland"
     validations:
       required: true
+  - type: checkboxes
+    id: original
+    attributes:
+      label: Original app
+      options:
+        - label: I checked whether it also happens in ZapFast itself (optional)

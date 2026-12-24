@@ -282,26 +282,6 @@ fn entry_row(app: &mut App, ui: &mut egui::Ui, entry: Entry<'_>) -> egui::Respon
     } else if response.hovered() {
         widgets::row_highlight(ui, &palette, rect, palette.surface_hover);
     }
-    let lead = Rect::from_center_size(
-        pos2(rect.left() + row_layout::AVATAR_CENTER, rect.center().y),
-        Vec2::splat(row_layout::AVATAR),
-    );
-    match entry.lead {
-        Lead::Avatar { name, id } => {
-            let picture = app.avatar(id);
-            widgets::paint_avatar(ui, &palette, lead, name, id, picture.as_deref());
-        }
-        Lead::Announcements => {
-            ui.painter().circle_filled(
-                lead.center(),
-                row_layout::AVATAR / 2.0,
-                ANNOUNCEMENTS_COLOR.gamma_multiply(0.20),
-            );
-            Icon::Bell
-                .image(ANNOUNCEMENTS_COLOR, 22.0)
-                .paint_at(ui, Rect::from_center_size(lead.center(), Vec2::splat(22.0)));
-        }
-    }
     let left = rect.left() + row_layout::TEXT_LEFT;
     let right = rect.right() - row_layout::RIGHT_INSET;
     let unread = entry
@@ -847,12 +827,6 @@ fn unjoined_subgroup_row(
         vec2(ui.available_width(), theme::ROW_HEIGHT),
         Sense::hover(),
     );
-    let avatar = Rect::from_center_size(
-        pos2(rect.left() + row_layout::AVATAR_CENTER, rect.center().y),
-        Vec2::splat(row_layout::AVATAR),
-    );
-    let picture = app.avatar(&sg.id);
-    widgets::paint_avatar(ui, &palette, avatar, &sg.name, &sg.id, picture.as_deref());
     let label = if joining {
         gettext(locale, "Joining…")
     } else {
@@ -998,29 +972,7 @@ pub fn switcher_popup(
                             palette.surface_hover,
                         );
                     }
-                    let center = pos2(rect.left() + 20.0, rect.center().y);
-                    if sg.is_default_sub_group {
-                        let badge = Rect::from_center_size(center, Vec2::splat(28.0));
-                        ui.painter().rect_filled(
-                            badge,
-                            CornerRadius::same(7),
-                            ANNOUNCEMENTS_COLOR.gamma_multiply(0.20),
-                        );
-                        Icon::Bell
-                            .image(ANNOUNCEMENTS_COLOR, 14.0)
-                            .paint_at(ui, Rect::from_center_size(center, Vec2::splat(14.0)));
-                    } else {
-                        let picture = app.avatar(&sg.id);
-                        widgets::paint_avatar(
-                            ui,
-                            &palette,
-                            Rect::from_center_size(center, Vec2::splat(28.0)),
-                            &sg.name,
-                            &sg.id,
-                            picture.as_deref(),
-                        );
-                    }
-                    let left = rect.left() + 42.0;
+                    let left = rect.left() + 10.0;
                     let right = rect.right() - 8.0;
                     let chat = visible_chat(app, &sg.id).filter(|c| !c.left);
                     let mut badge_right = right;

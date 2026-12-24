@@ -1447,15 +1447,15 @@ fn tray_config(lockable: bool, locale: crate::i18n::Locale) -> fastframe_tray::C
     use fastframe_tray::MenuItem;
     fastframe_tray::Config {
         id: "zapfast",
-        title: "ZapFast".into(),
+        title: "Sottovoce".into(),
         icon: crate::util::app_icon_rgba,
         template_icon: Some(crate::util::tray_template_rgba),
         // The icon changes with the unread count, which a host that has the
         // installed icon's name would draw instead.
         themed_icon: false,
         menu: vec![
-            MenuItem::action(TRAY_SHOW, gettext(locale, "Show or hide ZapFast")),
-            MenuItem::action(TRAY_LOCK, gettext(locale, "Lock ZapFast")).visible(lockable),
+            MenuItem::action(TRAY_SHOW, gettext(locale, "Show or hide Sottovoce")),
+            MenuItem::action(TRAY_LOCK, gettext(locale, "Lock Sottovoce")).visible(lockable),
             MenuItem::Separator,
             MenuItem::action(TRAY_QUIT, gettext(locale, "Quit")),
         ],
@@ -2624,9 +2624,9 @@ impl App {
         {
             tray.set_label(
                 TRAY_SHOW,
-                crate::i18n::gettext(locale, "Show or hide ZapFast"),
+                crate::i18n::gettext(locale, "Show or hide Sottovoce"),
             );
-            tray.set_label(TRAY_LOCK, crate::i18n::gettext(locale, "Lock ZapFast"));
+            tray.set_label(TRAY_LOCK, crate::i18n::gettext(locale, "Lock Sottovoce"));
             tray.set_label(TRAY_QUIT, crate::i18n::gettext(locale, "Quit"));
         }
         self.tray_locale = locale;
@@ -5686,7 +5686,7 @@ impl App {
                 };
                 if self.update.as_ref() != Some(&notice) {
                     self.toast(
-                        crate::i18n::gettext(self.locale, "ZapFast {} is available")
+                        crate::i18n::gettext(self.locale, "Sottovoce {} is available")
                             .replace("{}", &notice.version),
                     );
                 }
@@ -5759,7 +5759,7 @@ impl App {
                     .into_owned(),
                     crate::calls::CALL_LINKS_OFF => crate::i18n::gettext(
                         self.locale,
-                        "ZapFast can't join group calls yet: open the link on your phone.",
+                        "Sottovoce can't join group calls yet: open the link on your phone.",
                     )
                     .into_owned(),
                     "Connect to WhatsApp to change disappearing messages." => {
@@ -5832,7 +5832,7 @@ impl App {
                     ),
                     ArchiveFailure::Write => crate::i18n::gettext(
                         self.locale,
-                        "WhatsApp updated this chat, but ZapFast could not save the change",
+                        "WhatsApp updated this chat, but Sottovoce could not save the change",
                     ),
                 };
                 self.toast_error(message);
@@ -6712,7 +6712,7 @@ impl App {
             }
             Refusal::Offline => crate::i18n::gettext(
                 self.locale,
-                "Not sent: ZapFast is not connected to WhatsApp.",
+                "Not sent: Sottovoce is not connected to WhatsApp.",
             ),
             Refusal::QuoteUnavailable => crate::i18n::gettext(
                 self.locale,
@@ -7937,7 +7937,8 @@ impl App {
         self.toasts.retain(|toast| {
             toast.kind == ToastKind::Error || toast.created.elapsed() < INFO_TOAST_LIFETIME
         });
-        if self.settings.check_for_updates
+        if crate::updates::SELF_UPDATE
+            && self.settings.check_for_updates
             && !self.backend.is_offline()
             && self
                 .last_update_check
@@ -8938,7 +8939,7 @@ impl App {
                     // the bubble offers the retry, as a failed download does.
                     log::warn!("a downloaded attachment could not be displayed");
                     media.state = MediaState::Failed(
-                        crate::i18n::gettext(locale, "ZapFast could not display this file")
+                        crate::i18n::gettext(locale, "Sottovoce could not display this file")
                             .into_owned(),
                     );
                 } else if !matches!(media.state, MediaState::Downloading) {
@@ -9190,7 +9191,7 @@ impl App {
                     } else {
                         self.toast(crate::i18n::gettext(
                             self.locale,
-                            "ZapFast can't join group calls yet: open the link on your phone.",
+                            "Sottovoce can't join group calls yet: open the link on your phone.",
                         ));
                     }
                 } else if let Some(code) = crate::safety::group_invite_code(&url) {
@@ -9205,7 +9206,7 @@ impl App {
                 } else {
                     self.toast_error(crate::i18n::gettext(
                         self.locale,
-                        "This link type cannot be opened from ZapFast",
+                        "This link type cannot be opened from Sottovoce",
                     ));
                 }
             }
@@ -10589,7 +10590,7 @@ impl App {
                     self.toast_error(
                         crate::i18n::gettext(
                             self.locale,
-                            "You have {limit} labels, the most ZapFast keeps.",
+                            "You have {limit} labels, the most Sottovoce keeps.",
                         )
                         .replace("{limit}", &crate::archive::LABEL_LIMIT.to_string()),
                     );
@@ -11978,7 +11979,7 @@ impl App {
                 {
                     self.toast(crate::i18n::gettext(
                         self.locale,
-                        "Allow ZapFast in System Settings, under Login Items.",
+                        "Allow Sottovoce in System Settings, under Login Items.",
                     ));
                 }
             }
@@ -21673,8 +21674,8 @@ mod tests {
             assert_eq!(
                 super::tray_config(lockable, crate::i18n::Locale::default()).menu,
                 [
-                    fastframe_tray::MenuItem::action(super::TRAY_SHOW, "Show or hide ZapFast"),
-                    fastframe_tray::MenuItem::action(super::TRAY_LOCK, "Lock ZapFast")
+                    fastframe_tray::MenuItem::action(super::TRAY_SHOW, "Show or hide Sottovoce"),
+                    fastframe_tray::MenuItem::action(super::TRAY_LOCK, "Lock Sottovoce")
                         .visible(lockable),
                     fastframe_tray::MenuItem::Separator,
                     fastframe_tray::MenuItem::action(super::TRAY_QUIT, "Quit"),
@@ -21694,11 +21695,11 @@ mod tests {
             [
                 fastframe_tray::MenuItem::action(
                     super::TRAY_SHOW,
-                    crate::i18n::gettext(Locale::Dutch, "Show or hide ZapFast")
+                    crate::i18n::gettext(Locale::Dutch, "Show or hide Sottovoce")
                 ),
                 fastframe_tray::MenuItem::action(
                     super::TRAY_LOCK,
-                    crate::i18n::gettext(Locale::Dutch, "Lock ZapFast")
+                    crate::i18n::gettext(Locale::Dutch, "Lock Sottovoce")
                 )
                 .visible(false),
                 fastframe_tray::MenuItem::Separator,
@@ -23798,7 +23799,7 @@ mod tests {
         let mut app = app();
         let ctx = egui::Context::default();
         app.attach(&ctx);
-        assert_eq!(app.settings.font, FontChoice::System);
+        assert_eq!(app.settings.font, FontChoice::Inter);
         app.apply(Action::SetFont(FontChoice::Inter), &ctx);
         assert_eq!(app.settings.font, FontChoice::Inter);
         assert!(crate::theme::inter_chosen());
@@ -30603,7 +30604,7 @@ mod app_lock_tests {
         app.lock_app();
         app.maybe_notify(CHAT, &message);
         let shown = app.notifications.shown.last().unwrap();
-        assert_eq!(shown.title, "ZapFast");
+        assert_eq!(shown.title, "Sottovoce");
         assert_eq!(shown.body, "New message");
         assert_eq!(shown.picture, None);
         assert_eq!(
@@ -30637,7 +30638,7 @@ mod app_lock_tests {
         app.settings.notification_content = false;
         app.maybe_notify(CHAT, &message);
         let shown = app.notifications.shown.last().unwrap().clone();
-        assert_eq!(shown.title, "ZapFast");
+        assert_eq!(shown.title, "Sottovoce");
         assert_eq!(shown.body, "New message");
         assert_eq!(shown.picture, None);
         assert_eq!(shown.sound, app.settings.message_sound);

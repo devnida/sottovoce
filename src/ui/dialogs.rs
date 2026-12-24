@@ -363,12 +363,12 @@ fn unlock_locked_chats(app: &mut App, ui: &mut egui::Ui) {
     let desc_text = if setup {
         crate::i18n::gettext(
             app.locale,
-            "Choose a local code to open the Locked tab. It is separate from your phone's code. This hides chats in ZapFast, it does not add another encryption layer.",
+            "Choose a local code to open the Locked tab. It is separate from your phone's code. This hides chats in Sottovoce, it does not add another encryption layer.",
         )
     } else {
         crate::i18n::gettext(
             app.locale,
-            "Enter your local ZapFast code. Leaving the Locked tab or closing the window locks it again.",
+            "Enter your local Sottovoce code. Leaving the Locked tab or closing the window locks it again.",
         )
     };
     theme::paragraph(ui, desc_text, theme::regular(13.0), palette.secondary);
@@ -454,7 +454,7 @@ fn confirm_lock_chat(app: &mut App, ui: &mut egui::Ui, id: &str) {
         ui,
         crate::i18n::gettext(
             app.locale,
-            "This moves the chat to the Locked tab, hiding it from the normal chat list, search, unread badges, and notifications. The lock status also syncs to your phone. Open Locked with a separate local ZapFast code to read it.",
+            "This moves the chat to the Locked tab, hiding it from the normal chat list, search, unread badges, and notifications. The lock status also syncs to your phone. Open Locked with a separate local Sottovoce code to read it.",
         ),
         theme::regular(13.0),
         palette.secondary,
@@ -855,25 +855,12 @@ fn forward(app: &mut App, ui: &mut egui::Ui, messages: &[String]) {
                     ) {
                         app.actions.push(Action::ToggleForwardRecipient(id.clone()));
                     }
-                    let avatar = egui::Rect::from_center_size(
-                        pos2(rect.left() + 23.0, rect.center().y),
-                        egui::Vec2::splat(38.0),
-                    );
-                    let picture = app.avatar(&id);
-                    super::widgets::paint_avatar(
-                        ui,
-                        &palette,
-                        avatar,
-                        &title,
-                        &id,
-                        picture.as_deref(),
-                    );
                     let line = super::widgets::line(
                         ui,
                         &title,
                         theme::medium(14.5),
                         palette.text,
-                        rect.width() - 90.0,
+                        rect.width() - 52.0,
                         1,
                     );
                     let colour = if blocked {
@@ -883,7 +870,7 @@ fn forward(app: &mut App, ui: &mut egui::Ui, messages: &[String]) {
                     };
                     line.paint(
                         ui,
-                        pos2(rect.left() + 50.0, rect.center().y - line.size().y / 2.0),
+                        pos2(rect.left() + 12.0, rect.center().y - line.size().y / 2.0),
                         colour,
                     );
                 }
@@ -1199,7 +1186,7 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
         let (logo, _) = ui.allocate_exact_size(egui::Vec2::splat(44.0), egui::Sense::hover());
         theme::mark(ui, logo.center(), 44.0);
         ui.vertical(|ui| {
-            theme::text(ui, "ZapFast", theme::bold(17.0), palette.text);
+            theme::text(ui, "Sottovoce", theme::bold(17.0), palette.text);
             let version_label = crate::i18n::gettext(app.locale, "Version {version}")
                 .replace("{version}", env!("CARGO_PKG_VERSION"));
             theme::text(ui, version_label, theme::regular(13.0), palette.secondary);
@@ -1236,6 +1223,11 @@ fn about(app: &mut App, ui: &mut egui::Ui) {
         {
             app.actions
                 .push(Action::OpenUrl(env!("CARGO_PKG_REPOSITORY").to_owned()));
+        }
+        theme::text(ui, "·", theme::regular(13.0), palette.dim);
+        if theme::link(ui, "ZapFast", theme::medium(13.0), palette.link).clicked() {
+            app.actions
+                .push(Action::OpenUrl(super::widgets::ORIGINAL_URL.to_owned()));
         }
         theme::text(ui, "·", theme::regular(13.0), palette.dim);
         if theme::link(ui, "fastframe", theme::medium(13.0), palette.link).clicked() {
@@ -1619,7 +1611,7 @@ fn confirm_start_over(app: &mut App, ui: &mut egui::Ui) {
         &[
             &crate::i18n::gettext(
                 locale,
-                "ZapFast keeps your unreadable archive as a separate file, creates a new one, and asks you to link again. Linking again brings back recent history from your phone. Afterwards, remove the old ZapFast entry under Linked devices on your phone.",
+                "Sottovoce keeps your unreadable archive as a separate file, creates a new one, and asks you to link again. Linking again brings back recent history from your phone. Afterwards, remove the old Sottovoce entry under Linked devices on your phone.",
             ),
             &crate::i18n::gettext(
                 locale,

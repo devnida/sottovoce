@@ -11,6 +11,11 @@ pub use fastframe_update::{
 };
 use fastframe_update::{MacConfig, ReqwestTransport, UpdateConfig};
 
+/// Whether this build looks for updates. Off: the releases below are the
+/// original ZapFast's, signed with its key, and installing one would replace
+/// this app with it.
+pub const SELF_UPDATE: bool = false;
+
 /// ZapFast's releases and the names its installations have had.
 pub const CONFIG: UpdateConfig = UpdateConfig {
     // Cask and bundle names from before the rename. This also accepts

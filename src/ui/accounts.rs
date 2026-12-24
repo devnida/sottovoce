@@ -34,11 +34,10 @@ pub fn avatar_button(app: &mut App, ui: &mut egui::Ui, size: f32) -> egui::Respo
         .me_name
         .clone()
         .unwrap_or_else(|| gettext(app.locale, "You").into_owned());
-    let picture = app.avatar(&me);
     let label = gettext(app.locale, "Switch account");
     let response = ui
         .push_id(button_id(), |ui| {
-            widgets::clickable_avatar(ui, &palette, &name, &me, size, picture.as_deref(), &label)
+            widgets::clickable_avatar(ui, &palette, &name, &me, size, None, &label)
         })
         .inner;
     #[cfg(any(test, feature = "demo"))]
@@ -232,7 +231,7 @@ fn account_row(app: &App, ui: &mut egui::Ui, entry: &Entry) -> Option<RowClick> 
             pos2(rect.left() + 8.0 + ROW_AVATAR / 2.0, rect.center().y),
             Vec2::splat(ROW_AVATAR),
         );
-        widgets::paint_avatar(
+        widgets::paint_face(
             ui,
             &palette,
             avatar,
@@ -242,7 +241,7 @@ fn account_row(app: &App, ui: &mut egui::Ui, entry: &Entry) -> Option<RowClick> 
             } else {
                 &entry.me
             },
-            entry.picture.as_deref(),
+            None,
         );
         if entry.muted || ui.rect_contains_pointer(rect) || bell.has_focus() {
             if bell.hovered() {

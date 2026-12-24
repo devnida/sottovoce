@@ -1133,19 +1133,6 @@ fn member_row(
         if response.hovered() {
             ui.painter().rect_filled(rect, 6.0, palette.surface_hover);
         }
-        let picture = app.avatar(member);
-        let avatar = egui::Rect::from_center_size(
-            egui::pos2(rect.left() + 16.0, rect.center().y),
-            egui::Vec2::splat(24.0),
-        );
-        widgets::paint_avatar(
-            ui,
-            &palette,
-            avatar,
-            name.trim_start_matches('~'),
-            member,
-            picture.as_deref(),
-        );
         // The end of the row: the admin tag and the menu button.
         let mut end = rect.right() - 4.0;
         if let Some(more) = &more {
@@ -1187,12 +1174,12 @@ fn member_row(
             name,
             theme::regular(13.0),
             palette.text,
-            (end - rect.left() - 34.0).max(20.0),
+            (end - rect.left() - 8.0).max(20.0),
             1,
         );
         line.paint(
             ui,
-            egui::pos2(rect.left() + 34.0, rect.center().y - line.size().y / 2.0),
+            egui::pos2(rect.left() + 8.0, rect.center().y - line.size().y / 2.0),
             palette.text,
         );
     }
@@ -1438,23 +1425,17 @@ fn common_groups(app: &mut App, ui: &mut egui::Ui, groups: &[(String, String)]) 
                 if response.hovered() {
                     ui.painter().rect_filled(rect, 6.0, palette.surface_hover);
                 }
-                let picture = app.avatar(group);
-                let avatar = egui::Rect::from_center_size(
-                    egui::pos2(rect.left() + 16.0, rect.center().y),
-                    egui::Vec2::splat(24.0),
-                );
-                widgets::paint_avatar(ui, &palette, avatar, name, group, picture.as_deref());
                 let line = widgets::line(
                     ui,
                     name,
                     theme::regular(13.0),
                     palette.text,
-                    (rect.width() - 38.0).max(20.0),
+                    (rect.width() - 16.0).max(20.0),
                     1,
                 );
                 line.paint(
                     ui,
-                    egui::pos2(rect.left() + 34.0, rect.center().y - line.size().y / 2.0),
+                    egui::pos2(rect.left() + 8.0, rect.center().y - line.size().y / 2.0),
                     palette.text,
                 );
             }

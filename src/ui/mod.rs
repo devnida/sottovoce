@@ -502,8 +502,6 @@ fn focus_ring(app: &App, ctx: &egui::Context) {
     else {
         return;
     };
-    // Keep text fields visibly active even when reached by clicking or
-    // a shortcut. A caret alone is easy to lose in a large conversation.
     let custom = ctx
         .data(|data| data.get_temp::<theme::FocusOutline>(response.id.with("focus-outline")))
         .filter(|outline| outline.frame == ctx.cumulative_frame_nr());
@@ -512,7 +510,9 @@ fn focus_ring(app: &App, ctx: &egui::Context) {
     if custom.is_none() && list_nav::is_outline_only(ctx, response.id) {
         return;
     }
-    if !keyboard && !ctx.text_edit_focused() {
+    // The minimal look rings a field only after keyboard navigation: its
+    // caret says enough when it was clicked.
+    if !keyboard {
         return;
     }
     let rect = custom.map_or(response.rect, |outline| outline.rect);
@@ -603,7 +603,7 @@ fn banner(app: &mut App, ui: &mut egui::Ui) {
             let update = update.as_ref().expect("checked above");
             (
                 Icon::Info,
-                crate::i18n::gettext(app.locale, "ZapFast {version} is available")
+                crate::i18n::gettext(app.locale, "Sottovoce {version} is available")
                     .replace("{version}", &update.version),
                 palette.accent,
                 false,

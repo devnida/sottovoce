@@ -1012,17 +1012,17 @@ fn plain_disc(size: usize) -> Vec<u8> {
     rgba
 }
 
-/// Converts the logo to a monochrome macOS menu-bar template: the disc,
-/// with the bubble cut out of it.
+/// Converts the logo to a monochrome macOS menu-bar template: its three
+/// lines, without the tile behind them.
 pub fn tray_template_rgba(size: usize) -> Vec<u8> {
     // The flat mark at every size: a template has no room for shading.
     let mut rgba = render_mark(SMALL_MARK, size).unwrap_or_else(|| plain_disc(size));
-    // The disc's green against the ink's says how much of a pixel is disc.
-    const INK: f32 = 14.0;
-    const DISC: f32 = 168.0;
+    // The green channel tells the tile and its rim from either line colour.
+    const TILE: f32 = 48.0;
+    const LINE: f32 = 168.0;
     for pixel in rgba.as_chunks_mut::<4>().0 {
-        let disc = ((f32::from(pixel[1]) - INK) / (DISC - INK)).clamp(0.0, 1.0);
-        pixel[3] = (f32::from(pixel[3]) * disc).round() as u8;
+        let line = ((f32::from(pixel[1]) - TILE) / (LINE - TILE)).clamp(0.0, 1.0);
+        pixel[3] = (f32::from(pixel[3]) * line).round() as u8;
         pixel[0] = 0;
         pixel[1] = 0;
         pixel[2] = 0;
@@ -1740,15 +1740,17 @@ mod tests {
     }
 
     #[test]
-    fn the_tray_template_cuts_the_bubble_out_of_the_disc() {
+    fn the_tray_template_keeps_the_lines_without_their_tile() {
         let size = 64;
         let template = tray_template_rgba(size);
         let alpha = |x: usize, y: usize| template[(y * size + x) * 4 + 3];
         assert_eq!(alpha(0, 0), 0);
-        assert_eq!(alpha(32, 32), 255, "inside the bubble is disc");
-        assert_eq!(alpha(32, 4), 255, "so is the rim above it");
-        let outline = (0..32).map(|y| alpha(32, y)).min().unwrap();
-        assert!(outline < 40, "the outline is cut out: {outline}");
+        for (x, y) in [(24, 20), (40, 32), (24, 44)] {
+            assert_eq!(alpha(x, y), 255, "a line crosses {x}, {y}");
+        }
+        for (x, y) in [(32, 8), (10, 32), (32, 26), (32, 38)] {
+            assert_eq!(alpha(x, y), 0, "the tile is gone at {x}, {y}");
+        }
         assert!(
             template
                 .as_chunks::<4>()
@@ -1758,7 +1760,7 @@ mod tests {
         );
     }
 
-    /// Both marks render, the large one with its filters.
+    /// Both marks render.
     #[test]
     fn both_marks_render() {
         assert!(render_mark(MARK, 128).is_some());

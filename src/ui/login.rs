@@ -32,8 +32,6 @@ pub(super) fn card(
         .frame(Frame::new().fill(palette.window))
         .show(ui, |ui| {
             let rect = ui.max_rect();
-            let top = theme::blend(palette.window, palette.accent, 0.10);
-            super::widgets::paint_vertical_gradient(ui, rect, top, palette.window);
             let card_width = (460.0_f32.min(rect.width() - 24.0)).max(0.0);
             // Center the card using its previous height. Its content determines
             // the next frame's height.
@@ -67,7 +65,7 @@ pub(super) fn card(
                     let (logo, _) = ui.allocate_exact_size(Vec2::splat(64.0), egui::Sense::hover());
                     theme::mark(ui, logo.center(), 64.0);
                     ui.add_space(4.0);
-                    theme::text(ui, "ZapFast", theme::bold(28.0), palette.text);
+                    theme::text(ui, "Sottovoce", theme::bold(28.0), palette.text);
                     theme::text(ui, tagline, theme::regular(14.5), palette.secondary);
                     ui.add_space(16.0);
                     body(app, ui);
@@ -334,8 +332,8 @@ mod start_over_tests {
             assert!(super::archive_key_lost(lost), "{lost}");
         }
         for recoverable in [
-            "Unlock your OS keyring and restart ZapFast",
-            "The OS keyring could not open ZapFast's archive key",
+            "Unlock your OS keyring and restart Sottovoce",
+            "The OS keyring could not open Sottovoce's archive key",
         ] {
             assert!(!super::archive_key_lost(recoverable), "{recoverable}");
         }

@@ -1,4 +1,10 @@
-# ZapFast agent guide
+# Agent guide
+
+Sottovoce is a restyle of [ZapFast](https://github.com/crmne/zapfast). This
+guide is ZapFast's own, kept because the code underneath is the same; "ZapFast"
+below means the shared code. Its website, packages, release process and
+self-update are not used here (`updates::SELF_UPDATE` is off), and internal
+names stay `zapfast` so linked accounts keep working.
 
 ZapFast is a small native WhatsApp client: Rust, egui, and the
 [whatsapp-rust](https://github.com/oxidezap/whatsapp-rust) library for the
@@ -780,95 +786,13 @@ egui pitfalls this code has already hit:
   transcript viewport (the chat header shares its layer) and opens
   `Popup::menu` itself, so the menu comes up anywhere on the message.
 
-## Branches
-
-Use trunk-based development. Work on `main` and keep releasable work there.
-Commit directly to `main`, one topic per commit, with each commit compiling and
-passing the relevant checks on its own. Feature branches and pull requests are
-for outside contributors; the maintainer's own work, and work done with the
-maintainer, does not go through them. Do not create or push a branch unless the
-maintainer explicitly asks for one.
-
-Keep `main` linear. Squash outside pull requests into one focused commit while
-preserving contributor credit. Never create or push merge commits. When
-updating a local checkout, use fast-forward-only pulls and rebase unpublished
-local commits if needed. Before pushing, verify that the commits being added
-contain no merge commits. Rewriting published history requires explicit
-maintainer approval, an exact force-with-lease guard, and a recovery ref.
-
-Every normal release, including a release candidate or other prerelease, must
-tag a commit already pushed to and reachable from `origin/main`. A release
-branch is allowed only for an explicitly requested backport to an older
-supported line. Prefer fixing forward on `main`; do not create backport or
-release branches speculatively.
-
-## Releasing
-
-Never use em dashes in user-facing writing, including release titles, release
-notes, and agent responses. Use commas, colons, parentheses, or full stops.
-
-Before writing release notes, read the previous two stable releases of
-`../spotifast` and match their style: a short plain-language summary, `New`
-and `Fixed` sections with bold user-facing results, a `Thanks` section, and
-a full-changelog link. Credit who did what on the relevant item, with issue
-or PR numbers, and acknowledge reporters separately from implementers.
-Include screenshots or short videos of the main features, especially Omarchy
-theme integration when relevant. Capture only synthetic offline demo content,
-never real chats. Upload the media as assets of the GitHub release and link
-those URLs from the notes; never commit screenshots or recordings to the
-repository. Verify every media link and do not leave generated notes
-in place. Describe known limitations honestly.
-
-Do not cut a release for every fix. Work accumulates on `main` until
-there is something substantial to announce: a feature, or a batch of
-fixes worth a changelog entry. Five patch releases in a day is what this
-rule exists to prevent. The exception is a regression in something just
-released, which goes out as soon as it is fixed.
-
-A release is not finished when the tag is pushed. Do these in order:
-
-1. From a clean, up-to-date `main`, bump `version` in `Cargo.toml`, add the
-   release to the `<releases>` list in the Flatpak metainfo, and update
-   `Cargo.lock` with a build. Write the release notes, in the style above, to
-   `packaging/release-notes/vX.Y.Z.md`: the release workflow publishes that
-   file as the release description, and a stable tag without it fails. Link
-   screenshots at the release's asset URLs
-   (`https://github.com/crmne/zapfast/releases/download/vX.Y.Z/NAME.png`).
-   In the same commit, set `zapfast_version` in `docs/_config.yml` and the
-   version menu in `docs/_data/versions.yml` to the new version. The site's
-   `/` is built from the newest release tag and published when the release
-   is, by which time its files exist, so the tag's docs must already name
-   it; a version set after tagging only reaches `/next/` until the release
-   after. The menu lists only the current version, which points to
-   `/download/`, and the Changelog link; do not add older versions to it.
-   Run the full checks, commit, and push `main`. Before tagging, verify the
-   release commit is reachable from `origin/main` so the binaries report the
-   right version and the release contains the canonical history.
-2. Tag `vX.Y.Z` and push the tag. Wait for every platform build, artifact,
-   and `checksums.txt`.
-3. Upload the screenshots to the release as assets with the names the notes
-   link, then open the published release and check the text, every image,
-   and every download link. Never leave generated placeholder notes.
-4. Once the release is published, open zapfast.rocks and check that the
-   download page offers the new version and every download link loads. Set
-   `release_asset_prefix` to `zapfast` and `release_app_name` to `ZapFast`
-   only once those assets exist.
-5. Update the AUR packages from the templates in `packaging/arch/`. The shared
-   packaging workflow generates versions, hashes and `.SRCINFO` after the
-   release exists, and publishes when `PUBLISH_AUR` and the required secrets
-   are configured. Otherwise use `native-packages` to build, stage,
-   review and publish the generated recipes; see `PACKAGING.md`. Validate
-   native builds with `makepkg -f`. A recipe-only `zapfast-git` change does
-   not require an application release.
-
 ## Definition of done
 
 - Add focused tests for changed behaviour. The `demo` feature carries sample
   data and a headless layout test of every screen (`src/demo.rs`); extend
   the sample when a new kind of content or state is added, and use
   `--demo-shot` to look at the result.
-- Update the docs site (`docs/`) when user-visible behaviour, settings,
-  files, or network access changes. The README stays a short pointer to it.
+- Update the README when user-visible behaviour changes.
 - Run the full checks before finishing:
 
   ```sh
@@ -886,58 +810,3 @@ A release is not finished when the tag is pushed. Do these in order:
   compiled.
 - Never log message contents, phone numbers, keys, or QR payloads at a
   level that ships. The log file is meant to be attached to bug reports.
-
-## Disk use
-
-Builds go through [mbx](https://mr-boxington.jdx.dev), enabled for mise users
-by `mise.toml` (run `mise trust` once in each new checkout or worktree, or
-mise refuses to run `cargo` there). It keeps compiled work in one shared
-store, places each checkout's `target/` under a disk budget, and collects old
-outputs on its own. Plain `cargo` still works for contributors who do not use
-mise or mbx.
-
-- Give each worktree and each parallel agent its own target directory. A
-  worktree's own `target/` is enough, and mbx manages it; a second build in
-  the same checkout uses `CARGO_TARGET_DIR=target/<name>`, which stays inside
-  the managed target. Never point builds at a shared target directory: Cargo's
-  lock serializes them, one worktree's test run can execute another's binary,
-  and the store already shares compiled outputs.
-- Never vary `codegen-units` or other compiler flags per agent. Each variant
-  is a separate cache entry and fills the disk.
-- Do not `cargo clean` to save space. `mbx gc --dry-run` previews collection
-  and `mbx gc` runs it now; `mbx cache stats` shows what is held.
-- When a build is colder than expected, `mbx explain --last` says what missed
-  the cache and why.
-- Never put build output or large scratch files in `/tmp`. It is a small
-  in-memory filesystem with a per-user quota, and filling it breaks every
-  shell on the machine.
-- Delete one-off QA, packaging, and release-validation directories (under
-  `.cache/` or `~/.cache/`) once their result is recorded.
-
-<!-- github-automation: pull-requests -->
-## Pull requests
-
-This section is maintained account-wide by
-[crmne/github-automation](https://github.com/crmne/github-automation) and is
-replaced when that policy changes. Do not edit it here. If it does not fit this
-repository, say so in a review or issue, and put repository-specific rules in a
-separate section, which takes precedence.
-
-Review evidence stays out of the repository. Before-and-after screenshots,
-captures, comparison pages, recordings, and anything else made to show
-reviewers a change go in the pull request description or its comments: attach
-the files there, or link a page published elsewhere. Only media the project
-itself uses, such as documentation figures, release-note images, and app
-assets, belongs in the repository.
-
-Dependencies come from their package registry, such as crates.io, RubyGems, or
-npm, or from repositories the maintainer controls, under `github.com/crmne/`
-or this repository's own organization. A git dependency, or a patch, override,
-or replace entry, may point only at such a repository, and adding or changing
-one needs the maintainer's explicit approval. Never point a dependency at a
-contributor's fork or any other source the maintainer does not control. When a
-dependency needs a fix, send it upstream and ask the maintainer to carry it in
-a fork they control until a release includes it.
-
-Reviewers treat either problem in a pull request as a blocker.
-<!-- /github-automation: pull-requests -->

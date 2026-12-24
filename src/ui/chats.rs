@@ -982,30 +982,6 @@ fn all_unread_row(app: &App, ui: &mut egui::Ui, row: &crate::app::UnreadRow) -> 
                 pinned: false,
             },
         );
-        // The account it came to, ringed in the row's own colour, where
-        // the chat list puts the disappearing-messages badge.
-        let avatar_rect = row_avatar(rect);
-        let badge = Rect::from_center_size(
-            pos2(avatar_rect.right() - 4.0, avatar_rect.bottom() - 4.0),
-            Vec2::splat(ACCOUNT_BADGE),
-        );
-        let ring = if row.open {
-            palette.surface_active
-        } else if response.hovered() {
-            palette.surface_hover
-        } else {
-            palette.panel
-        };
-        ui.painter()
-            .circle_filled(badge.center(), ACCOUNT_BADGE / 2.0 + 2.0, ring);
-        widgets::paint_avatar(
-            ui,
-            &palette,
-            badge,
-            &row.account_name,
-            &row.account_me,
-            row.account_picture.as_deref(),
-        );
         // The account first, so it reads without the picture or a hover.
         // Only the name is cut short, never the dot after it.
         let account = widgets::line(
@@ -1034,9 +1010,6 @@ fn all_unread_row(app: &App, ui: &mut egui::Ui, row: &crate::app::UnreadRow) -> 
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(&row.account_name)
 }
-
-/// The account's picture on the corner of a row's avatar.
-const ACCOUNT_BADGE: f32 = 20.0;
 
 /// One starred message: where it is, when it was sent, and the message's own
 /// words inside a bubble drawn from its side and fill. Clicking opens its chat
@@ -1412,12 +1385,12 @@ fn locked_entry(app: &mut App, ui: &mut egui::Ui) {
             widgets::row_highlight(ui, &palette, rect, palette.surface_hover);
         }
         let icon_rect =
-            Rect::from_center_size(pos2(rect.left() + 38.0, rect.center().y), Vec2::splat(22.0));
+            Rect::from_center_size(pos2(rect.left() + 29.0, rect.center().y), Vec2::splat(18.0));
         Icon::LockOpen
-            .image(palette.accent, 22.0)
+            .image(palette.secondary, 18.0)
             .paint_at(ui, icon_rect);
         ui.painter().text(
-            pos2(rect.left() + 76.0, rect.center().y),
+            pos2(rect.left() + 50.0, rect.center().y),
             egui::Align2::LEFT_CENTER,
             crate::i18n::gettext(app.locale, "Locked chats"),
             theme::medium(14.5),
@@ -1645,18 +1618,7 @@ fn hit_row(app: &mut App, ui: &mut egui::Ui, hit: &Message) {
         if response.hovered() {
             widgets::row_highlight(ui, &palette, rect, palette.surface_hover);
         }
-        let avatar_rect =
-            Rect::from_center_size(pos2(rect.left() + 38.0, rect.center().y), Vec2::splat(48.0));
-        let picture = app.avatar(&hit.chat);
-        widgets::paint_avatar(
-            ui,
-            &palette,
-            avatar_rect,
-            &title,
-            &hit.chat,
-            picture.as_deref(),
-        );
-        let left = rect.left() + 76.0;
+        let left = rect.left() + row_layout::TEXT_LEFT;
         let right = rect.right() - 14.0;
         let stamp_galley = ui.painter().layout_no_wrap(
             crate::util::chat_stamp(app.locale, hit.timestamp),
@@ -1764,12 +1726,10 @@ pub(super) fn action_row(app: &App, ui: &mut egui::Ui, icon: Icon, label: &str) 
         if response.hovered() || response.has_focus() {
             widgets::row_highlight(ui, &palette, rect, palette.surface_hover);
         }
-        let circle =
-            Rect::from_center_size(pos2(rect.left() + 38.0, rect.center().y), Vec2::splat(48.0));
-        ui.painter()
-            .circle_filled(circle.center(), circle.width() / 2.0, palette.accent);
-        theme::paint_icon(ui, icon, circle, 22.0, palette.on_accent);
-        let left = rect.left() + 76.0;
+        let lead =
+            Rect::from_center_size(pos2(rect.left() + 29.0, rect.center().y), Vec2::splat(18.0));
+        theme::paint_icon(ui, icon, lead, 18.0, palette.secondary);
+        let left = rect.left() + 50.0;
         let line = widgets::line(
             ui,
             label,
@@ -1839,11 +1799,7 @@ fn person_row(
         } else if response.hovered() {
             widgets::row_highlight(ui, &palette, rect, palette.surface_hover);
         }
-        let avatar_rect =
-            Rect::from_center_size(pos2(rect.left() + 38.0, rect.center().y), Vec2::splat(48.0));
-        let picture = app.avatar(id);
-        widgets::paint_avatar(ui, &palette, avatar_rect, name, id, picture.as_deref());
-        let left = rect.left() + 76.0;
+        let left = rect.left() + row_layout::TEXT_LEFT;
         let name_line = widgets::line(
             ui,
             name,
@@ -2105,21 +2061,13 @@ fn paint_row_head(
     } else if head.hovered {
         widgets::row_highlight(ui, palette, rect, palette.surface_hover);
     }
-    let avatar_rect = row_avatar(rect);
-    widgets::paint_avatar(ui, palette, avatar_rect, head.title, head.id, head.picture);
-    if head.disappearing {
-        widgets::paint_disappearing_badge(ui, palette, avatar_rect);
-    }
 
     let left = rect.left() + row_layout::TEXT_LEFT;
     let right = rect.right() - row_layout::RIGHT_INSET;
     let unread = head.unread;
     let muted = head.muted;
-    let stamp_color = if unread && !muted {
-        palette.accent
-    } else {
-        palette.dim
-    };
+    // The badge alone says unread; the time stays quiet.
+    let stamp_color = palette.dim;
     let stamp = if head.last_activity > 0 {
         crate::util::chat_stamp(locale, head.last_activity)
     } else {
@@ -2137,7 +2085,7 @@ fn paint_row_head(
     let name_font = if unread {
         theme::semibold(row_layout::NAME_SIZE)
     } else {
-        theme::medium(row_layout::NAME_SIZE)
+        theme::regular(row_layout::NAME_SIZE)
     };
     let mut name_right = right - stamp_galley.size().x - 8.0;
     // A community's chat says which community, or Announcements, on a small
@@ -2192,6 +2140,12 @@ fn paint_row_head(
             .paint_at(ui, icon_rect);
         badge_right -= 20.0;
     }
+    if head.disappearing {
+        let icon_rect =
+            Rect::from_center_size(pos2(badge_right - 8.0, line_y + 8.0), Vec2::splat(14.0));
+        Icon::Timer.image(palette.dim, 14.0).paint_at(ui, icon_rect);
+        badge_right -= 20.0;
+    }
     if head.pinned {
         let icon_rect =
             Rect::from_center_size(pos2(badge_right - 8.0, line_y + 8.0), Vec2::splat(14.0));
@@ -2211,14 +2165,6 @@ fn paint_row_head(
     }
 }
 
-/// A chat row's avatar, centred in the row's height.
-fn row_avatar(rect: Rect) -> Rect {
-    Rect::from_center_size(
-        pos2(rect.left() + row_layout::AVATAR_CENTER, rect.center().y),
-        Vec2::splat(row_layout::AVATAR),
-    )
-}
-
 /// The narrowest the chat list's context menu draws.
 const MENU_MIN_WIDTH: f32 = 190.0;
 
@@ -2226,11 +2172,8 @@ const MENU_MIN_WIDTH: f32 = 190.0;
 /// lists beside the rail (Updates) lay their rows out the same way, so their
 /// avatars and lines sit where the chats' do.
 pub(crate) mod row_layout {
-    /// The avatar's side, and its centre's distance from the row's left.
-    pub const AVATAR: f32 = 48.0;
-    pub const AVATAR_CENTER: f32 = 38.0;
     /// Where the name and the line under it start.
-    pub const TEXT_LEFT: f32 = 76.0;
+    pub const TEXT_LEFT: f32 = 20.0;
     /// The room right of the time and the badges.
     pub const RIGHT_INSET: f32 = 14.0;
     /// The top of the name, and of the line under it.
@@ -2532,15 +2475,7 @@ fn compact_row(app: &mut App, ui: &mut egui::Ui, chat: &Chat, reveal: bool) -> e
             );
         }
         let avatar_rect = Rect::from_center_size(rect.center(), Vec2::splat(COMPACT_AVATAR));
-        let picture = app.avatar(&chat.id);
-        widgets::paint_avatar(
-            ui,
-            &palette,
-            avatar_rect,
-            &title,
-            &chat.id,
-            picture.as_deref(),
-        );
+        widgets::paint_face(ui, &palette, avatar_rect, &title, &chat.id, None);
         if chat.disappearing_timer().is_some() {
             widgets::paint_disappearing_badge(ui, &palette, avatar_rect);
         }

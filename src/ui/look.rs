@@ -143,7 +143,7 @@ impl ButtonStyle for Soft {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
         let palette = &self.palette;
         let (fill, ink) = if button.state.selected {
-            (palette.accent.gamma_multiply(0.18), palette.accent)
+            (palette.surface_active, palette.text)
         } else if button.state.hovered {
             (palette.surface_hover, palette.text)
         } else {
@@ -243,7 +243,7 @@ impl ToggleStyle for Switch {
             rect.center().y,
         );
         let knob = egui::lerp(
-            egui::Rgba::from(palette.secondary)..=egui::Rgba::from(Color32::WHITE),
+            egui::Rgba::from(palette.secondary)..=egui::Rgba::from(palette.on_accent),
             t,
         );
         painter.circle_filled(center, egui::lerp(6.0..=8.0, t), Color32::from(knob));

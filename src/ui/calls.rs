@@ -328,11 +328,6 @@ fn history_row(app: &mut App, ui: &mut egui::Ui, row: &[Message], actions: &mut 
     // photo: its row only records the call.
     let link = message.chat == crate::model::CALL_LINK_CHAT;
     let name = row_name(app, &message.chat);
-    let picture = if link {
-        None
-    } else {
-        app.avatar(&message.chat)
-    };
     let selected = app.call_picked()
         && app
             .picked_call
@@ -414,21 +409,7 @@ fn history_row(app: &mut App, ui: &mut egui::Ui, row: &[Message], actions: &mut 
     } else if response.hovered() {
         widgets::row_highlight(ui, &palette, rect, palette.surface_hover);
     }
-    let avatar_rect =
-        Rect::from_center_size(pos2(rect.left() + 38.0, rect.center().y), Vec2::splat(48.0));
-    if link {
-        crate::ui::call::paint_link_avatar(ui, &palette, avatar_rect);
-    } else {
-        widgets::paint_avatar(
-            ui,
-            &palette,
-            avatar_rect,
-            &name,
-            &message.chat,
-            picture.as_deref(),
-        );
-    }
-    let left = rect.left() + 76.0;
+    let left = rect.left() + crate::ui::chats::row_layout::TEXT_LEFT;
     let right = button_rect.left() - 6.0;
     let stamp_galley = ui
         .painter()
@@ -655,7 +636,6 @@ fn person(app: &mut App, ui: &mut egui::Ui, id: &str, actions: &mut Vec<Action>)
     let palette = app.palette;
     let locale = app.locale;
     let name = app.display_name(id);
-    let picture = app.avatar(id);
     let (rect, response) = ui.allocate_exact_size(
         vec2(ui.available_width(), theme::ROW_HEIGHT),
         Sense::hover(),
@@ -668,10 +648,7 @@ fn person(app: &mut App, ui: &mut egui::Ui, id: &str, actions: &mut Vec<Action>)
         if response.hovered() {
             widgets::row_highlight(ui, &palette, rect, palette.surface_hover);
         }
-        let avatar_rect =
-            Rect::from_center_size(pos2(rect.left() + 38.0, rect.center().y), Vec2::splat(48.0));
-        widgets::paint_avatar(ui, &palette, avatar_rect, &name, id, picture.as_deref());
-        let left = rect.left() + 76.0;
+        let left = rect.left() + crate::ui::chats::row_layout::TEXT_LEFT;
         let width = (buttons.left() - 8.0 - left).max(0.0);
         let name_line = widgets::line(ui, &name, theme::medium(14.5), palette.text, width, 1);
         name_line.paint(ui, pos2(left, rect.top() + 14.0), palette.text);
@@ -1072,8 +1049,8 @@ mod tests {
     }
 
     /// A group call's history row says how many people were on it, as the rest of the summary
-    /// is, and a one-to-one row says nothing of the kind. The 400-point list has no room for
-    /// the whole line, so the count comes after a kind cut short.
+    /// is, and a one-to-one row says nothing of the kind. Without a picture the
+    /// 400-point list has room for the whole line.
     #[test]
     fn a_groups_history_row_says_how_many_were_on_the_call() {
         let (_directory, mut app, ctx) = calls_app();
@@ -1087,7 +1064,7 @@ mod tests {
             .collect();
         assert_eq!(
             counted,
-            ["· 12 min 34 s · 4 participants"],
+            ["Group video call · 12 min 34 s · 4 participants"],
             "only the group's row is counted: {drawn:?}"
         );
         // The one-to-one rows the same list holds keep to what they said before.
@@ -1106,7 +1083,7 @@ mod tests {
         let group = "120363000000000009@g.us";
         app.call_log.insert(0, group_entry(group, "g", Some(4)));
         frame(&mut app, &ctx, vec![]);
-        let drawn = drawn_lines(&mut app, &ctx, 400.0);
+        let drawn = drawn_lines(&mut app, &ctx, 344.0);
         let drawn_width = |text: &str| {
             drawn
                 .iter()

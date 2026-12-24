@@ -291,7 +291,7 @@ fn empty(app: &mut App, ui: &mut egui::Ui) {
     ui.painter().text(
         center,
         Align2::CENTER_CENTER,
-        "ZapFast",
+        "Sottovoce",
         theme::bold(24.0),
         palette.text,
     );
@@ -517,11 +517,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                                 );
                                 avatar = avatar_response.rect;
                                 if chat.disappearing_timer().is_some() {
-                                    widgets::paint_disappearing_badge(
-                                        ui,
-                                        &palette,
-                                        avatar_response.rect,
-                                    );
+                                    theme::icon(ui, Icon::Timer, 16.0, palette.dim);
                                 }
                                 // Room for the name's glass pill to clear the avatar.
                                 ui.add_space(if palette.vibrant() { 14.0 } else { 4.0 });
@@ -1443,35 +1439,7 @@ fn mention_picker(app: &mut App, ui: &mut egui::Ui, chat: &Chat, field: egui::Id
                     ui.painter()
                         .rect_filled(rect, SUGGESTION_ROW_RADIUS, palette.surface_hover);
                 }
-                let avatar = Rect::from_center_size(
-                    pos2(rect.left() + 19.0, rect.center().y),
-                    Vec2::splat(28.0),
-                );
                 let everyone = id == crate::mentions::ALL_ID;
-                if everyone {
-                    ui.painter().circle_filled(
-                        avatar.center(),
-                        avatar.width() / 2.0,
-                        palette.avatar(crate::util::hue(id)),
-                    );
-                    theme::paint_icon(
-                        ui,
-                        Icon::Users,
-                        avatar,
-                        avatar.width() * 0.5,
-                        Color32::WHITE,
-                    );
-                } else {
-                    let picture = app.avatar(id);
-                    widgets::paint_avatar(
-                        ui,
-                        &palette,
-                        avatar,
-                        label.trim_start_matches('~'),
-                        id,
-                        picture.as_deref(),
-                    );
-                }
                 let detail = if everyone
                     && !everyone_alias.eq_ignore_ascii_case(crate::mentions::ALL_USER)
                 {
@@ -1494,12 +1462,12 @@ fn mention_picker(app: &mut App, ui: &mut egui::Ui, chat: &Chat, field: egui::Id
                     label,
                     theme::medium(13.5),
                     palette.text,
-                    rect.width() - detail.size().x - 62.0,
+                    rect.width() - detail.size().x - 34.0,
                     1,
                 );
                 name.paint(
                     ui,
-                    pos2(rect.left() + 40.0, rect.center().y - name.size().y / 2.0),
+                    pos2(rect.left() + 12.0, rect.center().y - name.size().y / 2.0),
                     palette.text,
                 );
                 detail.paint(
@@ -1597,7 +1565,7 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
                             } else {
                                 crate::i18n::gettext(
                                     app.locale,
-                                    "Channels are read-only in ZapFast",
+                                    "Channels are read-only in Sottovoce",
                                 )
                             }
                             .as_ref(),
@@ -3102,11 +3070,13 @@ fn live_pins(rows: &[crate::archive::Pinned], now: i64) -> Vec<crate::archive::P
 /// What one pin notice takes in the transcript: the chip and its spacing.
 const PIN_NOTICE_HEIGHT: f32 = 32.0;
 
-/// Incoming messages carry their sender's picture and name in groups only,
-/// as on WhatsApp.
-fn shows_sender_pictures(chat: &Chat) -> bool {
+/// Incoming messages name their sender in groups only, as on WhatsApp.
+fn names_senders(chat: &Chat) -> bool {
     chat.is_group()
 }
+
+/// The minimal look names a group's senders and never pictures them.
+const SENDER_PICTURES: bool = false;
 
 /// How long the sticky date stays after the transcript stops moving.
 const STICKY_DATE_HOLD: f64 = 1.0;
@@ -3263,7 +3233,7 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
     let typing = app.typing_in(&chat.id);
     let mut avatars = HashMap::new();
     let mut senders = HashSet::new();
-    if shows_sender_pictures(chat) {
+    if names_senders(chat) {
         senders.extend(
             conversation
                 .messages
@@ -3904,7 +3874,7 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                     }
                                     ui.add_space(4.0);
                                 }
-                                let show_sender = shows_sender_pictures(chat)
+                                let show_sender = names_senders(chat)
                                     && !message.from_me
                                     && (new_day
                                         || previous
@@ -3918,7 +3888,7 @@ fn messages(app: &mut App, ui: &mut egui::Ui, chat: &Chat, under: f32) {
                                 // run in WhatsApp's style, beside the last in Messages.
                                 let show_avatar = if palette.bubbles == theme::BubbleStyle::Messages
                                 {
-                                    shows_sender_pictures(chat)
+                                    names_senders(chat)
                                         && !message.from_me
                                         && last_of_run(&conversation.messages, index)
                                 } else {
@@ -4898,7 +4868,7 @@ fn top_of_history(
 fn typing_bubble(ui: &mut egui::Ui, view: &View<'_>, typers: &[(String, String, ChatActivity)]) {
     let palette = view.palette;
     ui.horizontal(|ui| {
-        if shows_sender_pictures(view.chat) {
+        if SENDER_PICTURES && names_senders(view.chat) {
             let count = typers.len().min(3);
             let step = SENDER_AVATAR * 0.6;
             let width = SENDER_AVATAR + step * (count.saturating_sub(1)) as f32;
@@ -4917,7 +4887,7 @@ fn typing_bubble(ui: &mut egui::Ui, view: &View<'_>, typers: &[(String, String, 
                             palette.chat,
                         );
                     }
-                    widgets::paint_avatar(
+                    widgets::paint_face(
                         ui,
                         &palette,
                         avatar,
@@ -5313,7 +5283,7 @@ fn bubble(
         palette: view.palette.on_bubble(own),
         ..*view
     };
-    let with_avatar = !own && shows_sender_pictures(view.chat);
+    let with_avatar = SENDER_PICTURES && !own && names_senders(view.chat);
     let carousel = matches!(&message.content, Content::Interactive { card: Some(card), .. } if !card.carousel.is_empty());
     let share = if carousel {
         0.95
@@ -5399,7 +5369,7 @@ fn bubble(
                     }
                     if ui.is_rect_visible(rect) {
                         let name = (view.names_or)(&message.sender, message.sender_name.as_deref());
-                        widgets::paint_avatar(
+                        widgets::paint_face(
                             ui,
                             &view.palette,
                             rect,
@@ -6808,7 +6778,7 @@ fn reply_card(
 }
 
 /// Width of a quote's accent bar.
-const QUOTE_BAR: f32 = 4.0;
+const QUOTE_BAR: f32 = 2.0;
 /// Corner radius of a quote.
 const QUOTE_RADIUS: u8 = 6;
 
@@ -6839,7 +6809,7 @@ fn quote_colours(palette: &Palette, own: bool, tint: impl FnOnce() -> Color32) -
     }
     let tint = tint();
     QuoteColours {
-        fill: palette.window.gamma_multiply(0.35),
+        fill: Color32::TRANSPARENT,
         bar: tint,
         name: tint,
         text: palette.secondary,
@@ -7352,7 +7322,7 @@ fn footer_over_picture(
         );
         let hint = crate::i18n::gettext(
             view.locale,
-            "This message could not be sent, and ZapFast will not retry it. Send it again yourself.",
+            "This message could not be sent, and Sottovoce will not retry it. Send it again yourself.",
         );
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, hint.as_ref()));
         response.on_hover_text(hint);
@@ -7545,7 +7515,7 @@ fn footer(
         );
         let hint = crate::i18n::gettext(
             view.locale,
-            "This message could not be sent, and ZapFast will not retry it. Send it again yourself.",
+            "This message could not be sent, and Sottovoce will not retry it. Send it again yourself.",
         );
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, hint.as_ref()));
         response.on_hover_text(hint);
@@ -8628,7 +8598,7 @@ fn inner_entries(view: &View<'_>, message: &Message) -> Vec<InnerEntry> {
             hint: None,
         });
     }
-    if shows_sender_pictures(view.chat) && !message.from_me {
+    if names_senders(view.chat) && !message.from_me {
         let name = (view.names_or)(&message.sender, message.sender_name.as_deref());
         entries.push(InnerEntry {
             label: crate::a11y::fill(
@@ -13225,13 +13195,11 @@ mod tests {
     }
 
     #[test]
-    fn sender_pictures_show_in_groups_only() {
+    fn sender_names_show_in_groups_only() {
         let chat = |id: &str| Chat::new(id.into(), "Chat".into());
-        assert!(shows_sender_pictures(&chat("120363012345678901@g.us")));
-        assert!(!shows_sender_pictures(&chat("393331234567@s.whatsapp.net")));
-        assert!(!shows_sender_pictures(&chat(
-            "120363055566677788@newsletter"
-        )));
+        assert!(names_senders(&chat("120363012345678901@g.us")));
+        assert!(!names_senders(&chat("393331234567@s.whatsapp.net")));
+        assert!(!names_senders(&chat("120363055566677788@newsletter")));
     }
 
     fn contact(name: &str, number: &str, account: Option<&str>) -> Option<SharedContact> {
@@ -15227,7 +15195,7 @@ mod reaction_tests {
         for palette in [Palette::dark(), Palette::light()] {
             let own = quote_colours(&palette.on_bubble(true), true, || tint);
             assert_eq!((own.name, own.bar), (tint, tint));
-            assert_eq!(own.fill, palette.window.gamma_multiply(0.35));
+            assert_eq!(own.fill, Color32::TRANSPARENT);
         }
     }
 

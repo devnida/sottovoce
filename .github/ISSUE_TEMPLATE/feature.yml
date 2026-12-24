@@ -1,35 +1,11 @@
-name: Feature request
-description: Suggest an improvement to the app.
+name: Suggestion
+description: An idea for the look of Sottovoce.
 labels: [enhancement]
 body:
-  - type: checkboxes
-    id: checks
-    attributes:
-      label: Before requesting
-      options:
-        - label: I searched open and closed issues for this request.
-          required: true
-        - label: I read the project boundaries in CONTRIBUTING.md.
-          required: true
   - type: textarea
-    id: problem
+    id: idea
     attributes:
-      label: What problem should ZapFast solve?
-      description: Explain what you are trying to do and what stops you.
-      placeholder: "When I ..., I cannot ..., so I currently have to ..."
-    validations:
-      required: true
-  - type: textarea
-    id: proposal
-    attributes:
-      label: What would a good solution look like?
-      description: Include other options you tried, how often you need this, and how the official WhatsApp apps handle it.
-    validations:
-      required: true
-  - type: textarea
-    id: fit
-    attributes:
-      label: Why does this fit ZapFast?
-      description: Explain why it belongs in a small, native WhatsApp client.
+      label: What would you change, and why?
+      description: Sottovoce only changes ZapFast's look. New messaging features belong in ZapFast itself.
     validations:
       required: true
